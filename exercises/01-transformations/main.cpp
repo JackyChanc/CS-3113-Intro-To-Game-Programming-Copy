@@ -9,12 +9,12 @@ constexpr int SCREEN_WIDTH        = 800 * 1.5f,
               SCREEN_HEIGHT       = 450 * 1.5f,
               FPS                 = 60,
               SIDES               = 3;
-
+          
 constexpr float RADIUS          = 100.0f, // radius of the orbit
                 ORBIT_SPEED     = 0.05f,  // the speed at which the triangle will travel its orbit
                 BASE_SIZE       = 50,     // the size of the triangle when it's not being scaled
                 MAX_AMPLITUDE   = 10.0f,  // by how much the triangle will be expanding/contracting
-                PULSE_SPEED     = 100.0f, // how fast the triangle is going to be "pulsing"
+                PULSE_SPEED     = 50.0f, // how fast the triangle is going to be "pulsing"
                 PULSE_INCREMENT = 10.0f;  // the current value we're scaling by
 
 constexpr Vector2 ORIGIN = { 
@@ -28,7 +28,7 @@ AppStatus gAppStatus = RUNNING;
 float gScaleFactor   = BASE_SIZE,
       gAngle         = 0.0f,
       gPulseTime     = 0.0f;
-Vector2 gTeardropPosition    = ORIGIN;
+Vector2 gPosition    = ORIGIN;
 
 float gOrbitLocation = 0.0f;
 
@@ -91,13 +91,20 @@ void processInput()
 
 void update() 
 {
+    
     /**
      * HEARTBEAT EFFECT
      */
+    gScaleFactor = BASE_SIZE + (sin(gPulseTime) * PULSE_INCREMENT);
+    gPulseTime  += PULSE_SPEED;
 
     /**
      * ORBIT EFFECT
      */
+    gAngle +=0.1f; // rotate the triangle
+    gPosition.x = ORIGIN.x + (cos(gAngle) * RADIUS);
+    gPosition.y = ORIGIN.y + (sin(gAngle) * RADIUS);
+    
 }
 
 void render()
@@ -107,7 +114,7 @@ void render()
     ClearBackground(RAYWHITE);
 
     DrawPoly(
-        gTeardropPosition,
+        gPosition,
         SIDES, 
         gScaleFactor, 
         gAngle, 

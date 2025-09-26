@@ -4,12 +4,13 @@
 enum Member { MURDOC, TWO_D, RUSSEL, NOODLE };
 
 // Global Constants
-constexpr int   SCREEN_WIDTH  = 1600 / 2,
-                SCREEN_HEIGHT = 900 / 2,
+constexpr int   SCREEN_WIDTH  = 1600,
+                SCREEN_HEIGHT = 900,
                 FPS           = 60,
-                SIZE          = 200,
+                SIZE          = 500,
                 FRAME_LIMIT   = 100;
 constexpr float MAX_AMP       = 10.0f;
+
 
 constexpr char    BG_COLOUR[] = "#000000";
 constexpr Vector2 ORIGIN      = { SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
@@ -22,11 +23,14 @@ constexpr char ALBUM_COVER_FP[] = "assets/demon_days.png";
 AppStatus gAppStatus     = RUNNING;
 float     gScaleFactor   = SIZE,
           gAngle         = 0.0f,
-          gPulseTime     = 0.0f;
-Vector2   gTeardropPosition      = ORIGIN;
-Vector2   gTeardropScale         = BASE_SIZE;
+          gPulseTime     = 0.0f,
+          gPrevticks     = 0.0f;
+Vector2   gPosition      = ORIGIN;
+Vector2   gScale         = BASE_SIZE;
+long      gCount         = 0;
+long      gFrame         = 0;
 
-Texture2D gTeardropTexture;
+Texture2D gTexture;
 
 // Function Declarations
 void initialise();
@@ -40,7 +44,7 @@ void initialise()
 {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Textures");
 
-    gTeardropTexture = LoadTexture(ALBUM_COVER_FP);
+    gTexture = LoadTexture(ALBUM_COVER_FP);
 
     SetTargetFPS(FPS);
 }
@@ -55,14 +59,16 @@ void update()
     /**
      * @todo Calculate delta time
      */
-
+    float ticks = (float) GetTime();
+    float deltatime = ticks - gPrevticks;
+    gPrevticks = ticks;
 
     /**
      * @todo Apply delta time to the time-dependent logic
      */
-    gPulseTime += 1.0f;
+    gPulseTime += 1.0f * deltatime;
 
-    gTeardropScale = {
+    gScale = {
         BASE_SIZE.x + MAX_AMP * cos(gPulseTime),
         BASE_SIZE.y + MAX_AMP * cos(gPulseTime)
     };
@@ -70,6 +76,10 @@ void update()
     /**
      * @todo Switch member every 100 fames
      */
+
+    if (gFrame % 100 == 0)
+        gCount++;
+    gFrame++;
 }
 
 void render()
@@ -81,33 +91,59 @@ void render()
      * @todo Design your UV coordinates (i.e. textureArea) so that only one
      * member is being rendered onto the screen.
      */
-    Rectangle textureArea = {
+
+    Rectangle textures[4];
+
+    if (gCount == 4)
+        gCount = 0;
+
+    textures[0] = {
         // top-left corner
         0.0f, 0.0f,
 
-        // bottom-right corner (of texture)
-        static_cast<float>(gTeardropTexture.width),
-        static_cast<float>(gTeardropTexture.height)
+        static_cast<float>(gTexture.width/2),
+        static_cast<float>(gTexture.height/2)
+    };
+    textures[2] = {
+        // top-right
+        0.0f, static_cast<float>(gTexture.width/2),
+
+        static_cast<float>(gTexture.width/2),
+        static_cast<float>(gTexture.height/2)
+    };
+    textures[1] = {
+        // bottom left
+        static_cast<float>(gTexture.width/2), 0.0f,
+
+        static_cast<float>(gTexture.width/2),
+        static_cast<float>(gTexture.height/2)
+    };
+    textures[3] = {
+        // bottom right
+        static_cast<float>(gTexture.width/2), static_cast<float>(gTexture.height/2),
+
+        static_cast<float>(gTexture.width/2),
+        static_cast<float>(gTexture.height/2)
     };
 
     // Destination rectangle – centred on gPosition
     Rectangle destinationArea = {
-        gTeardropPosition.x,
-        gTeardropPosition.y,
-        static_cast<float>(gTeardropScale.x),
-        static_cast<float>(gTeardropScale.y)
+        gPosition.x,
+        gPosition.y,
+        static_cast<float>(gScale.x),
+        static_cast<float>(gScale.y)
     };
 
     // Origin inside the source texture (centre of the texture)
     Vector2 objectOrigin = {
-        static_cast<float>(gTeardropScale.x) / 2.0f,
-        static_cast<float>(gTeardropScale.y) / 2.0f
+        static_cast<float>(gScale.x) / 2.0f,
+        static_cast<float>(gScale.y) / 2.0f
     };
 
     // Render the texture on screen
     DrawTexturePro(
-        gTeardropTexture, 
-        textureArea, 
+        gTexture, 
+        textures[gCount], 
         destinationArea, 
         objectOrigin, 
         gAngle, 
